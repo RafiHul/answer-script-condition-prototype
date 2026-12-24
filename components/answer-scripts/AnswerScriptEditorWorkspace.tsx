@@ -9,6 +9,11 @@ import {
   Sparkles,
 } from 'lucide-react';
 import {
+  simulateScriptFlow,
+  type SimulationTrace,
+} from '@/lib/answer-scripts/condition-evaluator';
+import {
+  CONDITION_FIELD_OPTIONS,
   INITIAL_MOCK_SCRIPTS,
   MOCK_AI_PRESETS,
   MOCK_MEDIA_BANK,
@@ -23,12 +28,16 @@ import type {
   AnswerScript,
   AnswerScriptBlock,
   AnswerScriptBlockType,
+  BlockBranchType,
+  ConditionConfig,
   MediaBankItem,
 } from '@/lib/answer-scripts/types';
 import { AnswerScriptBlockEditorModal } from './AnswerScriptBlockEditorModal';
 import { AnswerScriptStudioHeader } from './AnswerScriptStudioHeader';
 import { AnswerScriptTriggerModal } from './AnswerScriptTriggerModal';
 import { AnswerScriptWorkflowCanvas } from './AnswerScriptWorkflowCanvas';
+import { ConditionRuleEditorModal } from './ConditionRuleEditorModal';
+import { FlowSimulatorPanel } from './FlowSimulatorPanel';
 import { MediaBankPickerModal } from './MediaBankPickerModal';
 
 let uidCounter = 1000;
@@ -36,7 +45,9 @@ const nextUid = () => `block-uid-${uidCounter++}`;
 
 function createEmptyBlock(
   blockType: AnswerScriptBlockType = 'text',
-  position = 0
+  position = 0,
+  parentUid = 'trigger',
+  branch: BlockBranchType = 'next'
 ): AnswerScriptBlock {
   return {
     _uid: nextUid(),
@@ -44,7 +55,26 @@ function createEmptyBlock(
     block_type: blockType,
     position,
     content: '',
-    metadata: {},
+    metadata: {
+      parent_uid: parentUid,
+      branch,
+      ...(blockType === 'condition'
+        ? {
+            condition: {
+              label: 'Syarat Baharu',
+              logic: 'AND',
+              rules: [
+                {
+                  id: `rule-${Date.now()}`,
+                  field: 'contact.current_interest_id',
+                  operator: 'is_not_empty',
+                  value: '',
+                },
+              ],
+            },
+          }
+        : {}),
+    },
     media_bank_item_id: null,
     media_missing: false,
     media_url: '',
@@ -58,7 +88,7 @@ function createEmptyBlock(
 function createEmptyScript(): AnswerScript {
   return {
     id: null,
-    label: 'Script Baru',
+    label: 'Skrip Baharu',
     category: 'faq',
     answer_script_sub_category_id: MOCK_SUB_CATEGORIES[0].id,
     package_id: '',
@@ -72,7 +102,7 @@ function createEmptyScript(): AnswerScript {
     delay_minutes: 0,
     is_shared: false,
     clone_count: 0,
-    blocks: [createEmptyBlock('text', 0)],
+    blocks: [createEmptyBlock('text', 0, 'trigger', 'next')],
   };
 }
 
@@ -98,6 +128,19 @@ export function AnswerScriptEditorWorkspace() {
     null
   );
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const [showSimulator, setShowSimulator] = useState(false);
+  const [simContext, setSimContext] = useState<Record<string, string>>({
+    'contact.current_interest_id': 'pkg-umroh-reguler',
+    'contact.panggilan': 'Tuan',
+    'contact.tags': 'vip',
+    'package.id': 'pkg-umroh-reguler',
+    'package.name': 'Umrah Biasa 9 Hari',
+    'date.remaining_seats': '8',
+    'message.text': 'Berapa harga pakej umrah?',
+  });
+  const [simulationTrace, setSimulationTrace] =
+    useState<SimulationTrace | null>(null);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -144,6 +187,7 @@ export function AnswerScriptEditorWorkspace() {
     setSavedSnapshot(JSON.stringify(cloned));
     setEditingBlockUid(null);
     setShowTriggerModal(false);
+    setSimulationTrace(null);
     setViewMode('editor');
   };
 
@@ -153,6 +197,7 @@ export function AnswerScriptEditorWorkspace() {
     setSavedSnapshot(JSON.stringify(empty));
     setEditingBlockUid(null);
     setShowTriggerModal(false);
+    setSimulationTrace(null);
     setViewMode('editor');
   };
 
@@ -160,13 +205,23 @@ export function AnswerScriptEditorWorkspace() {
     setDraft(prev => ({ ...prev, ...patch }));
   };
 
-  const handleAddBlock = (type: AnswerScriptBlockType) => {
-    const newBlock = createEmptyBlock(type, activeBlocks.length);
+  const handleAddBlock = (
+    type: AnswerScriptBlockType,
+    parentUid: string,
+    branch: BlockBranchType
+  ) => {
+    const newBlock = createEmptyBlock(
+      type,
+      activeBlocks.length,
+      parentUid,
+      branch
+    );
     setDraft(prev => ({
       ...prev,
       blocks: [...prev.blocks, newBlock],
     }));
     setEditingBlockUid(newBlock._uid);
+    setSimulationTrace(null);
   };
 
   const handleUpdateBlock = (
@@ -177,43 +232,182 @@ export function AnswerScriptEditorWorkspace() {
       ...prev,
       blocks: prev.blocks.map(b => (b._uid === uid ? { ...b, ...patch } : b)),
     }));
+    setSimulationTrace(null);
+  };
+
+  const handleUpdateCondition = (uid: string, condition: ConditionConfig) => {
+    setDraft(prev => ({
+      ...prev,
+      blocks: prev.blocks.map(b =>
+        b._uid === uid
+          ? { ...b, metadata: { ...b.metadata, condition } }
+          : b
+      ),
+    }));
+    setSimulationTrace(null);
   };
 
   const handleDeleteBlock = (block: AnswerScriptBlock) => {
     if (activeBlocks.length <= 1) {
-      showToast('Minimal harus ada 1 block dalam script.');
+      showToast('Sekurang-kurangnya perlu ada 1 blok dalam skrip.');
       return;
     }
 
     setDraft(prev => {
-      const remaining = prev.blocks
+      const currentActive = prev.blocks.filter(b => !b._destroy);
+
+      if (block.block_type === 'condition') {
+        // Remove the condition node and all descendants in its True/False subtrees
+        const toRemove = new Set<string>([block._uid]);
+        let added = true;
+        while (added) {
+          added = false;
+          for (const b of currentActive) {
+            const p = b.metadata?.parent_uid;
+            if (p && toRemove.has(p) && !toRemove.has(b._uid)) {
+              toRemove.add(b._uid);
+              added = true;
+            }
+          }
+        }
+        const remaining = currentActive
+          .filter(b => !toRemove.has(b._uid))
+          .map((b, idx) => ({ ...b, position: idx }));
+        return { ...prev, blocks: remaining };
+      }
+
+      // For linear text/media block, bridge its child directly to its parent
+      const parentUid = block.metadata?.parent_uid ?? 'trigger';
+      const parentBranch = block.metadata?.branch ?? 'next';
+
+      const remaining = currentActive
         .filter(b => b._uid !== block._uid)
-        .map((b, idx) => ({ ...b, position: idx }));
+        .map((b, idx) => {
+          if (b.metadata?.parent_uid === block._uid) {
+            return {
+              ...b,
+              position: idx,
+              metadata: {
+                ...b.metadata,
+                parent_uid: parentUid,
+                branch: parentBranch,
+              },
+            };
+          }
+          return { ...b, position: idx };
+        });
+
       return { ...prev, blocks: remaining };
     });
 
     if (editingBlockUid === block._uid) {
       setEditingBlockUid(null);
     }
+    setSimulationTrace(null);
   };
 
   const handleMoveBlock = (block: AnswerScriptBlock, direction: -1 | 1) => {
-    const currentIdx = activeBlocks.findIndex(b => b._uid === block._uid);
-    const targetIdx = currentIdx + direction;
-    if (currentIdx < 0 || targetIdx < 0 || targetIdx >= activeBlocks.length) {
+    const parentUid = block.metadata?.parent_uid ?? 'trigger';
+    const branch = block.metadata?.branch ?? 'next';
+
+    if (direction === -1 && parentUid !== 'trigger') {
+      const parentBlock = activeBlocks.find(b => b._uid === parentUid);
+      if (!parentBlock || parentBlock.block_type === 'condition') return;
+
+      const grandParentUid = parentBlock.metadata?.parent_uid ?? 'trigger';
+      const grandParentBranch = parentBlock.metadata?.branch ?? 'next';
+      const childBlock = activeBlocks.find(
+        b => b.metadata?.parent_uid === block._uid
+      );
+
+      setDraft(prev => ({
+        ...prev,
+        blocks: prev.blocks.map(b => {
+          if (b._uid === block._uid) {
+            return {
+              ...b,
+              metadata: {
+                ...b.metadata,
+                parent_uid: grandParentUid,
+                branch: grandParentBranch,
+              },
+            };
+          }
+          if (b._uid === parentBlock._uid) {
+            return {
+              ...b,
+              metadata: {
+                ...b.metadata,
+                parent_uid: block._uid,
+                branch: 'next',
+              },
+            };
+          }
+          if (childBlock && b._uid === childBlock._uid) {
+            return {
+              ...b,
+              metadata: {
+                ...b.metadata,
+                parent_uid: parentBlock._uid,
+                branch: 'next',
+              },
+            };
+          }
+          return b;
+        }),
+      }));
       return;
     }
 
-    const reordered = [...activeBlocks];
-    const [moved] = reordered.splice(currentIdx, 1);
-    reordered.splice(targetIdx, 0, moved);
+    if (direction === 1) {
+      const childBlock = activeBlocks.find(
+        b =>
+          b.metadata?.parent_uid === block._uid &&
+          (b.metadata?.branch ?? 'next') === 'next'
+      );
+      if (!childBlock || childBlock.block_type === 'condition') return;
 
-    const withNewPositions = reordered.map((b, idx) => ({
-      ...b,
-      position: idx,
-    }));
+      const grandChild = activeBlocks.find(
+        b => b.metadata?.parent_uid === childBlock._uid
+      );
 
-    setDraft(prev => ({ ...prev, blocks: withNewPositions }));
+      setDraft(prev => ({
+        ...prev,
+        blocks: prev.blocks.map(b => {
+          if (b._uid === childBlock._uid) {
+            return {
+              ...b,
+              metadata: {
+                ...b.metadata,
+                parent_uid: parentUid,
+                branch,
+              },
+            };
+          }
+          if (b._uid === block._uid) {
+            return {
+              ...b,
+              metadata: {
+                ...b.metadata,
+                parent_uid: childBlock._uid,
+                branch: 'next',
+              },
+            };
+          }
+          if (grandChild && b._uid === grandChild._uid) {
+            return {
+              ...b,
+              metadata: {
+                ...b.metadata,
+                parent_uid: block._uid,
+                branch: 'next',
+              },
+            };
+          }
+          return b;
+        }),
+      }));
+    }
   };
 
   const handleSelectMedia = (item: MediaBankItem) => {
@@ -230,7 +424,7 @@ export function AnswerScriptEditorWorkspace() {
 
   const handleSave = () => {
     if (!draft.label.trim()) {
-      showToast('Label script tidak boleh kosong.');
+      showToast('Label skrip tidak boleh kosong.');
       return;
     }
 
@@ -251,7 +445,7 @@ export function AnswerScriptEditorWorkspace() {
 
     setDraft(saved);
     setSavedSnapshot(JSON.stringify(saved));
-    showToast('Script berhasil disimpan ke local state.');
+    showToast('Skrip berjaya disimpan ke local state.');
   };
 
   const handleToggleShare = () => {
@@ -259,9 +453,14 @@ export function AnswerScriptEditorWorkspace() {
     handleUpdateDraft({ is_shared: nextShared });
     showToast(
       nextShared
-        ? 'Script dibagikan ke Shared Library (mock).'
-        : 'Script dihapus dari Shared Library (mock).'
+        ? 'Skrip dikongsi ke Shared Library (mock).'
+        : 'Skrip dipadam daripada Shared Library (mock).'
     );
+  };
+
+  const handleRunSimulation = () => {
+    const trace = simulateScriptFlow(draft.blocks, simContext);
+    setSimulationTrace(trace);
   };
 
   return (
@@ -272,7 +471,7 @@ export function AnswerScriptEditorWorkspace() {
           <Sparkles className="h-3.5 w-3.5 text-blue-400" />
           <span className="font-semibold">Answer Script Studio Prototype</span>
           <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">
-            Local State Mock
+            Local State · If/Else Branching
           </span>
         </div>
 
@@ -287,7 +486,7 @@ export function AnswerScriptEditorWorkspace() {
             }`}
           >
             <FolderOpen className="h-3 w-3" />
-            Daftar Script ({scripts.length})
+            Senarai Skrip ({scripts.length})
           </button>
           <button
             type="button"
@@ -307,7 +506,7 @@ export function AnswerScriptEditorWorkspace() {
             className="inline-flex items-center gap-1 rounded-md bg-teal-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-teal-700"
           >
             <Plus className="h-3 w-3" />
-            Script Baru
+            Skrip Baharu
           </button>
         </div>
       </div>
@@ -318,10 +517,10 @@ export function AnswerScriptEditorWorkspace() {
             <div className="flex items-center justify-between">
               <div>
                 <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-                  Daftar Answer Scripts (Mock)
+                  Senarai Answer Scripts (Mock)
                 </h1>
                 <p className="text-xs text-slate-500">
-                  Pilih salah satu script untuk dibuka di Workflow Studio Editor.
+                  Pilih salah satu skrip untuk dibuka di Workflow Studio Editor.
                 </p>
               </div>
               <button
@@ -330,7 +529,7 @@ export function AnswerScriptEditorWorkspace() {
                 className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Buat Script Baru
+                Cipta Skrip Baharu
               </button>
             </div>
 
@@ -338,6 +537,9 @@ export function AnswerScriptEditorWorkspace() {
               {scripts.map(script => {
                 const subCat = MOCK_SUB_CATEGORIES.find(
                   sc => sc.id === script.answer_script_sub_category_id
+                );
+                const hasCondition = script.blocks.some(
+                  b => b.block_type === 'condition'
                 );
                 return (
                   <button
@@ -348,9 +550,16 @@ export function AnswerScriptEditorWorkspace() {
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="rounded-md bg-blue-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-blue-600 dark:text-blue-400">
-                          {script.category}
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="rounded-md bg-blue-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-blue-600 dark:text-blue-400">
+                            {script.category}
+                          </span>
+                          {hasCondition && (
+                            <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                              If/Else
+                            </span>
+                          )}
+                        </div>
                         <span
                           className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                             script.is_on
@@ -366,13 +575,14 @@ export function AnswerScriptEditorWorkspace() {
                         {script.label}
                       </h3>
                       <p className="mt-1 line-clamp-2 text-xs text-slate-500 dark:text-slate-400">
-                        {script.trigger_instruction || 'Belum ada instruksi trigger.'}
+                        {script.trigger_instruction ||
+                          'Tiada arahan trigger lagi.'}
                       </p>
                     </div>
 
                     <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11px] text-slate-500 dark:border-slate-800">
                       <span>{subCat?.title || '-'}</span>
-                      <span>{script.blocks.length} blocks</span>
+                      <span>{script.blocks.length} nodes</span>
                     </div>
                   </button>
                 );
@@ -386,26 +596,48 @@ export function AnswerScriptEditorWorkspace() {
             draft={draft}
             subCategories={MOCK_SUB_CATEGORIES}
             hasUnsavedChanges={hasUnsavedChanges}
+            showSimulator={showSimulator}
             onChangeLabel={label => handleUpdateDraft({ label })}
             onToggleIsOn={is_on => handleUpdateDraft({ is_on })}
             onOpenSettings={() => setShowTriggerModal(true)}
+            onToggleSimulator={() => setShowSimulator(prev => !prev)}
             onToggleShare={handleToggleShare}
             onSave={handleSave}
             onBackToList={() => setViewMode('list')}
           />
 
-          <div className="flex-1 p-3 md:p-4">
-            <AnswerScriptWorkflowCanvas
-              script={draft}
-              subCategoryLabel={subCategoryLabel}
-              renderPreview={content =>
-                renderTemplatePreview(content, MOCK_VARIABLE_SAMPLES)
+          <div className="flex flex-1 overflow-hidden">
+            <div className="flex-1 p-3 md:p-4">
+              <AnswerScriptWorkflowCanvas
+                script={draft}
+                subCategoryLabel={subCategoryLabel}
+                simulationTrace={simulationTrace}
+                renderPreview={content =>
+                  renderTemplatePreview(content, MOCK_VARIABLE_SAMPLES)
+                }
+                onEditTrigger={() => setShowTriggerModal(true)}
+                onAddBlock={handleAddBlock}
+                onEditBlock={block => setEditingBlockUid(block._uid)}
+                onDeleteBlock={handleDeleteBlock}
+                onMoveBlock={handleMoveBlock}
+              />
+            </div>
+
+            <FlowSimulatorPanel
+              show={showSimulator}
+              fieldOptions={CONDITION_FIELD_OPTIONS}
+              context={simContext}
+              trace={simulationTrace}
+              variableSamples={MOCK_VARIABLE_SAMPLES}
+              onChangeContext={(field, value) =>
+                setSimContext(prev => ({ ...prev, [field]: value }))
               }
-              onEditTrigger={() => setShowTriggerModal(true)}
-              onAddBlock={handleAddBlock}
-              onEditBlock={block => setEditingBlockUid(block._uid)}
-              onDeleteBlock={handleDeleteBlock}
-              onMoveBlock={handleMoveBlock}
+              onRun={handleRunSimulation}
+              onReset={() => setSimulationTrace(null)}
+              onClose={() => {
+                setShowSimulator(false);
+                setSimulationTrace(null);
+              }}
             />
           </div>
         </div>
@@ -423,19 +655,32 @@ export function AnswerScriptEditorWorkspace() {
         onClose={() => setShowTriggerModal(false)}
       />
 
-      <AnswerScriptBlockEditorModal
-        block={editingBlock}
-        stepNumber={editingBlockStep}
-        variableDefinitions={MOCK_PACKAGE_VARIABLES}
-        variableSamples={MOCK_VARIABLE_SAMPLES}
-        onUpdateBlock={handleUpdateBlock}
-        onRemoveBlock={uid => {
-          const target = activeBlocks.find(b => b._uid === uid);
-          if (target) handleDeleteBlock(target);
-        }}
-        onOpenMediaBank={uid => setMediaBankTargetUid(uid)}
-        onClose={() => setEditingBlockUid(null)}
-      />
+      {editingBlock?.block_type === 'condition' ? (
+        <ConditionRuleEditorModal
+          block={editingBlock}
+          fieldOptions={CONDITION_FIELD_OPTIONS}
+          onUpdateCondition={handleUpdateCondition}
+          onRemoveBlock={uid => {
+            const target = activeBlocks.find(b => b._uid === uid);
+            if (target) handleDeleteBlock(target);
+          }}
+          onClose={() => setEditingBlockUid(null)}
+        />
+      ) : (
+        <AnswerScriptBlockEditorModal
+          block={editingBlock}
+          stepNumber={editingBlockStep}
+          variableDefinitions={MOCK_PACKAGE_VARIABLES}
+          variableSamples={MOCK_VARIABLE_SAMPLES}
+          onUpdateBlock={handleUpdateBlock}
+          onRemoveBlock={uid => {
+            const target = activeBlocks.find(b => b._uid === uid);
+            if (target) handleDeleteBlock(target);
+          }}
+          onOpenMediaBank={uid => setMediaBankTargetUid(uid)}
+          onClose={() => setEditingBlockUid(null)}
+        />
+      )}
 
       <MediaBankPickerModal
         show={Boolean(mediaBankTargetUid)}

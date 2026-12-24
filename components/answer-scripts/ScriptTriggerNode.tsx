@@ -129,7 +129,7 @@ export function ScriptTriggerNode({ data }: NodeProps) {
           </p>
         ) : (
           <p className="text-xs leading-relaxed text-slate-400">
-            Klik untuk mengatur instruksi AI dan contoh pertanyaan trigger.
+            Klik untuk menetapkan arahan AI dan contoh soalan trigger.
           </p>
         )}
 

@@ -21,6 +21,8 @@ export interface BlockNodeData extends Record<string, unknown> {
   stepIndex: number;
   totalSteps: number;
   previewText: string;
+  simulationActive?: boolean;
+  simulationMatched?: boolean;
   onEdit: (block: AnswerScriptBlock) => void;
   onDelete: (block: AnswerScriptBlock) => void;
   onMove: (block: AnswerScriptBlock, direction: -1 | 1) => void;
@@ -33,7 +35,14 @@ const VARIABLE_TOKEN_TEST =
 
 export function ScriptBlockNode({ data }: NodeProps) {
   const nodeData = data as BlockNodeData;
-  const { block, stepIndex, totalSteps, previewText } = nodeData;
+  const {
+    block,
+    stepIndex,
+    totalSteps,
+    previewText,
+    simulationActive,
+    simulationMatched,
+  } = nodeData;
 
   const isTextBlock = block.block_type === 'text';
   const isImage = block.media_content_type?.startsWith('image/');
@@ -42,7 +51,15 @@ export function ScriptBlockNode({ data }: NodeProps) {
   const mediaSrc = block.media_preview_url || block.media_url || '';
 
   return (
-    <div className="relative w-80 select-none rounded-2xl border border-blue-500/35 bg-white/95 p-4 shadow-lg shadow-blue-500/5 backdrop-blur transition-all duration-200 hover:border-blue-500 hover:shadow-xl dark:bg-slate-900/95">
+    <div
+      className={`relative w-80 select-none rounded-2xl border bg-white/95 p-4 shadow-lg shadow-blue-500/5 backdrop-blur transition-all duration-200 hover:shadow-xl dark:bg-slate-900/95 ${
+        simulationActive && simulationMatched
+          ? 'border-emerald-500 ring-2 ring-emerald-500/30'
+          : simulationActive && !simulationMatched
+            ? 'border-slate-200 opacity-45 dark:border-slate-800'
+            : 'border-blue-500/35 hover:border-blue-500'
+      }`}
+    >
       <Handle
         type="target"
         position={Position.Left}
@@ -90,7 +107,7 @@ export function ScriptBlockNode({ data }: NodeProps) {
                   e.stopPropagation();
                   nodeData.onMove?.(block, -1);
                 }}
-                title="Geser ke kiri"
+                title="Alih ke kiri"
                 className="rounded p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-800"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
@@ -102,7 +119,7 @@ export function ScriptBlockNode({ data }: NodeProps) {
                   e.stopPropagation();
                   nodeData.onMove?.(block, 1);
                 }}
-                title="Geser ke kanan"
+                title="Alih ke kanan"
                 className="rounded p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-800"
               >
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -115,7 +132,7 @@ export function ScriptBlockNode({ data }: NodeProps) {
               e.stopPropagation();
               nodeData.onDelete?.(block);
             }}
-            title="Hapus block"
+            title="Padam blok"
             className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/30 dark:hover:text-rose-400"
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -151,7 +168,7 @@ export function ScriptBlockNode({ data }: NodeProps) {
               </div>
             ) : (
               <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/60 p-3 text-center text-xs text-slate-400 hover:border-blue-500/50 dark:border-slate-700 dark:bg-slate-800/40">
-                Klik untuk mengisi teks pesan...
+                Klik untuk mengisi teks mesej...
               </div>
             )}
 
@@ -169,7 +186,7 @@ export function ScriptBlockNode({ data }: NodeProps) {
             {block.media_missing ? (
               <div className="flex items-center gap-2 rounded-xl border border-rose-300 bg-rose-50 p-2.5 text-xs text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-400">
                 <AlertTriangle className="h-4 w-4 shrink-0" />
-                <span>Media tidak ditemukan</span>
+                <span>Media tidak ditemui</span>
               </div>
             ) : mediaSrc || block.media_filename ? (
               <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-800/50">
@@ -195,7 +212,7 @@ export function ScriptBlockNode({ data }: NodeProps) {
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-medium text-slate-900 dark:text-slate-100">
-                      {block.media_filename || 'Media terpilih'}
+                      {block.media_filename || 'Media dipilih'}
                     </p>
                     <p className="truncate text-[10px] text-slate-500">
                       {block.media_content_type}

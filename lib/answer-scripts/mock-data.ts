@@ -2,6 +2,7 @@ import type {
   AiMatchingPreset,
   AnswerScript,
   AnswerScriptSubCategory,
+  ConditionFieldOption,
   MediaBankItem,
   PackageVariableDefinition,
   TriggerTemplateItem,
@@ -9,16 +10,16 @@ import type {
 
 export const MOCK_SUB_CATEGORIES: AnswerScriptSubCategory[] = [
   { id: 1, title: 'Harga & Pembayaran' },
-  { id: 2, title: 'Hotel & Akomodasi' },
-  { id: 3, title: 'Jadwal Keberangkatan' },
-  { id: 4, title: 'Persyaratan Dokumen' },
+  { id: 2, title: 'Hotel & Penginapan' },
+  { id: 3, title: 'Jadual Penerbangan' },
+  { id: 4, title: 'Keperluan Dokumen' },
   { id: 5, title: 'Sapaan Awal' },
 ];
 
 export const MOCK_PACKAGES = [
-  { id: 'pkg-umroh-reguler', label: 'Umroh Reguler 9 Hari (Garuda)' },
-  { id: 'pkg-umroh-plus-turki', label: 'Umroh Plus Turki 12 Hari' },
-  { id: 'pkg-umroh-vip', label: 'Umroh VIP Bintang 5' },
+  { id: 'pkg-umroh-reguler', label: 'Umrah Biasa 9 Hari (Malaysia Airlines)' },
+  { id: 'pkg-umroh-plus-turki', label: 'Umrah Ziarah Turki 12 Hari' },
+  { id: 'pkg-umroh-vip', label: 'Umrah VIP 5 Bintang' },
 ];
 
 export const MOCK_PACKAGE_VARIABLES: PackageVariableDefinition[] = [
@@ -26,19 +27,19 @@ export const MOCK_PACKAGE_VARIABLES: PackageVariableDefinition[] = [
     key: 'panggilan',
     label: 'Panggilan',
     group: 'contact',
-    sample: 'Bapak/Ibu',
+    sample: 'Tuan/Puan',
   },
   {
     key: 'package.name',
-    label: 'Nama Paket',
+    label: 'Nama Pakej',
     group: 'package',
-    sample: 'Umroh Reguler 9 Hari',
+    sample: 'Umrah Biasa 9 Hari',
   },
   {
     key: 'package.price',
-    label: 'Harga Mulai',
+    label: 'Harga Bermula',
     group: 'package',
-    sample: 'Rp 28.500.000',
+    sample: 'RM 7,890',
   },
   {
     key: 'package.hotel_makkah',
@@ -54,21 +55,73 @@ export const MOCK_PACKAGE_VARIABLES: PackageVariableDefinition[] = [
   },
   {
     key: 'package.airline',
-    label: 'Maskapai',
+    label: 'Syarikat Penerbangan',
     group: 'package',
-    sample: 'Garuda Indonesia',
+    sample: 'Malaysia Airlines',
   },
   {
     key: 'date.departure_date',
-    label: 'Tanggal Berangkat',
+    label: 'Tarikh Berlepas',
     group: 'date',
     sample: '14 Januari 2027',
   },
   {
     key: 'date.remaining_seats',
-    label: 'Sisa Seat',
+    label: 'Baki Kekosongan',
     group: 'date',
-    sample: '8 seat',
+    sample: '8',
+  },
+];
+
+export const CONDITION_FIELD_OPTIONS: ConditionFieldOption[] = [
+  {
+    key: 'contact.current_interest_id',
+    label: 'Current Interest Package ID',
+    group: 'contact',
+    valueType: 'string',
+    placeholder: 'pkg-umroh-reguler',
+  },
+  {
+    key: 'contact.panggilan',
+    label: 'Panggilan Kenalan',
+    group: 'contact',
+    valueType: 'string',
+    placeholder: 'Tuan',
+  },
+  {
+    key: 'contact.tags',
+    label: 'Tag Kenalan',
+    group: 'contact',
+    valueType: 'string',
+    placeholder: 'vip, alumni',
+  },
+  {
+    key: 'package.id',
+    label: 'Package ID',
+    group: 'package',
+    valueType: 'string',
+    placeholder: 'reguler',
+  },
+  {
+    key: 'package.name',
+    label: 'Nama Pakej',
+    group: 'package',
+    valueType: 'string',
+    placeholder: 'Umrah Biasa',
+  },
+  {
+    key: 'date.remaining_seats',
+    label: 'Baki Kekosongan Tarikh',
+    group: 'date',
+    valueType: 'number',
+    placeholder: '10',
+  },
+  {
+    key: 'message.text',
+    label: 'Teks Mesej Masuk',
+    group: 'message',
+    valueType: 'string',
+    placeholder: 'ansuran',
   },
 ];
 
@@ -85,68 +138,71 @@ export const MOCK_AI_PRESETS: AiMatchingPreset[] = [
   {
     id: 'greeting',
     label: 'Sapaan & Salam Pembuka',
-    description: 'Cocok untuk pesan awal calon jamaah yang menyapa atau menanyakan info umum.',
+    description:
+      'Sesuai untuk mesej awal bakal jemaah yang memberi salam atau bertanya maklumat umum.',
     triggerInstruction:
-      'Gunakan script ini ketika calon jamaah menyapa, mengucapkan salam, atau memulai percakapan pertama kali tanpa pertanyaan spesifik.',
+      'Gunakan skrip ini apabila bakal jemaah menyapa, memberi salam, atau memulakan perbualan buat kali pertama tanpa soalan khusus.',
     triggerSamples:
-      'Assalamualaikum admin\nHalo kak, mau tanya info umroh\nSelamat pagi, masih ada paket umroh?',
+      'Assalamualaikum admin\nSalam, nak tanya pakej umrah\nSelamat pagi, ada pakej umrah lagi?',
   },
   {
     id: 'price',
-    label: 'Tanya Harga & Cicilan',
-    description: 'Menangkap pertanyaan seputar biaya paket, DP, atau skema pelunasan.',
+    label: 'Tanya Harga & Deposit',
+    description:
+      'Mengesan soalan berkaitan harga pakej, deposit pendaftaran, atau bayaran berperingkat.',
     triggerInstruction:
-      'Aktifkan jika user menanyakan harga paket, biaya total, DP booking seat, atau cara pembayaran.',
+      'Aktifkan jika pengguna bertanya tentang harga pakej, jumlah bayaran, deposit tempahan, atau kaedah pembayaran.',
     triggerSamples:
-      'Berapa harga paket ini?\nDP nya berapa kak?\nBisa cicil atau bayar bertahap?',
+      'Berapa harga pakej ini?\nDeposit berapa ya?\nBoleh bayar secara ansuran ke?',
   },
   {
     id: 'hotel',
     label: 'Tanya Hotel & Jarak Masjid',
-    description: 'Untuk pertanyaan fasilitas hotel Makkah/Madinah dan jarak ke Masjidil Haram/Nabawi.',
+    description:
+      'Untuk soalan mengenai kemudahan hotel di Makkah/Madinah dan jarak ke Masjidil Haram/Nabawi.',
     triggerInstruction:
-      'Gunakan saat user menanyakan nama hotel, bintang berapa, atau seberapa dekat ke masjid.',
+      'Gunakan apabila pengguna bertanya nama hotel, taraf bintang, atau jarak hotel ke masjid.',
     triggerSamples:
-      'Hotelnya bintang berapa ya?\nJarak hotel ke Masjidil Haram dekat gak?\nPakai hotel apa di Madinah?',
+      'Hotel berapa bintang ya?\nJarak hotel ke Masjidil Haram dekat tak?\nDi Madinah menginap hotel mana?',
   },
 ];
 
 export const MOCK_TRIGGER_TEMPLATES: TriggerTemplateItem[] = [
   {
     id: 'tpl-1',
-    title: 'Pertanyaan Harga Paket Umum',
+    title: 'Soalan Harga Pakej Umum',
     category: 'faq',
     samples:
-      'Harga umroh berapa ya?\nBiaya paket reguler berapa?\nTotal biaya sampai berangkat berapa kak?',
+      'Harga umrah berapa ya?\nKos pakej biasa berapa?\nJumlah penuh sampai berlepas berapa?',
   },
   {
     id: 'tpl-2',
-    title: 'Objection Harga Terlalu Mahal',
+    title: 'Bantahan Harga Agak Tinggi',
     category: 'objection',
     samples:
-      'Kok mahal ya?\nAda paket yang lebih murah gak?\nBisa kurang gak harganya?',
+      'Agak mahal juga ya?\nAda pakej yang lebih jimat tak?\nBoleh kurang lagi ke harganya?',
   },
   {
     id: 'tpl-3',
-    title: 'Tanya Jadwal Keberangkatan Terdekat',
+    title: 'Tanya Tarikh Berlepas Terdekat',
     category: 'faq',
     samples:
-      'Keberangkatan terdekat kapan?\nBulan depan ada jadwal?\nSeat yang masih kosong tanggal berapa?',
+      'Penerbangan terdekat bila?\nBulan depan ada jadual?\nKekosongan yang ada tarikh bila ya?',
   },
 ];
 
 export const MOCK_MEDIA_BANK: MediaBankItem[] = [
   {
     id: 101,
-    name: 'Brosur Umroh Reguler 2027',
-    filename: 'brosur-umroh-reguler-2027.jpg',
+    name: 'Risalah Umrah Biasa 2027',
+    filename: 'risalah-umrah-biasa-2027.jpg',
     content_type: 'image/jpeg',
     byte_size: 482_120,
     url: 'https://images.unsplash.com/photo-1591604129939-f1efa4d9f7fa?auto=format&fit=crop&w=900&q=80',
   },
   {
     id: 102,
-    name: 'Foto Hotel Swissotel Makkah',
+    name: 'Gambar Hotel Swissotel Makkah',
     filename: 'swissotel-makkah.jpg',
     content_type: 'image/jpeg',
     byte_size: 356_900,
@@ -154,8 +210,8 @@ export const MOCK_MEDIA_BANK: MediaBankItem[] = [
   },
   {
     id: 103,
-    name: 'Itinerary Lengkap 9 Hari (PDF)',
-    filename: 'itinerary-umroh-9-hari.pdf',
+    name: 'Atur Cara Lengkap 9 Hari (PDF)',
+    filename: 'atur-cara-umrah-9-hari.pdf',
     content_type: 'application/pdf',
     byte_size: 1_240_000,
     url: '#mock-pdf-itinerary',
@@ -165,16 +221,16 @@ export const MOCK_MEDIA_BANK: MediaBankItem[] = [
 export const INITIAL_MOCK_SCRIPTS: AnswerScript[] = [
   {
     id: 1,
-    label: 'Info Harga & Fasilitas Paket Umroh',
+    label: 'Maklumat Harga & Semakan Kekosongan (If/Else)',
     category: 'faq',
     answer_script_sub_category_id: 1,
     package_id: 'pkg-umroh-reguler',
     answer_script_folder_id: 1,
-    hints: ['harga', 'biaya', 'dp', 'paket'],
+    hints: ['harga', 'kos', 'deposit', 'pakej'],
     trigger_instruction:
-      'Aktifkan ketika calon jamaah menanyakan rincian harga, DP, atau fasilitas utama paket yang sedang diminati.',
+      'Aktifkan apabila bakal jemaah bertanyakan butiran harga atau kekosongan tempat bagi pakej umrah.',
     trigger_samples:
-      'Berapa harga paket umrohnya?\nBiaya DP berapa kak?\nSudah termasuk apa saja ya?',
+      'Berapa harga pakej umrahnya?\nDeposit berapa ya?\nMasih ada kekosongan tempat?',
     metadata: {},
     is_on: true,
     is_archived: false,
@@ -184,13 +240,52 @@ export const INITIAL_MOCK_SCRIPTS: AnswerScript[] = [
     updated_at: '2026-12-24T08:30:00+07:00',
     blocks: [
       {
+        _uid: 'block-uid-100',
+        id: 100,
+        block_type: 'condition',
+        position: 0,
+        content: '',
+        metadata: {
+          parent_uid: 'trigger',
+          branch: 'next',
+          condition: {
+            label: 'Sudah pilih pakej & tempat terhad?',
+            logic: 'AND',
+            rules: [
+              {
+                id: 'rule-1',
+                field: 'contact.current_interest_id',
+                operator: 'is_not_empty',
+                value: '',
+              },
+              {
+                id: 'rule-2',
+                field: 'date.remaining_seats',
+                operator: 'lt',
+                value: '10',
+              },
+            ],
+          },
+        },
+        media_bank_item_id: null,
+        media_missing: false,
+        media_url: '',
+        media_filename: '',
+        media_content_type: '',
+        media_preview_url: '',
+        _destroy: false,
+      },
+      {
         _uid: 'block-uid-101',
         id: 101,
         block_type: 'text',
-        position: 0,
+        position: 1,
         content:
-          'Waalaikumsalam {{panggilan|titlecase}}, untuk paket *{{package.name}}* keberangkatan *{{date.departure_date}}* mulai dari *{{package.price}}* per jamaah ya.',
-        metadata: {},
+          'Waalaikumsalam {{panggilan|titlecase}}, untuk pakej *{{package.name}}* tarikh berlepas *{{date.departure_date}}* bermula dari *{{package.price}}*. Buat masa ini baki kekosongan tinggal *{{date.remaining_seats}} tempat* sahaja, jom tempah sebelum penuh!',
+        metadata: {
+          parent_uid: 'block-uid-100',
+          branch: 'true',
+        },
         media_bank_item_id: null,
         media_missing: false,
         media_url: '',
@@ -203,15 +298,18 @@ export const INITIAL_MOCK_SCRIPTS: AnswerScript[] = [
         _uid: 'block-uid-102',
         id: 102,
         block_type: 'media',
-        position: 1,
+        position: 2,
         content:
-          'Berikut brosur resmi beserta detail hotel ({{package.hotel_makkah}} & {{package.hotel_madinah}}). Saat ini masih tersedia {{date.remaining_seats}}.',
-        metadata: {},
+          'Berikut ialah risalah rasmi berserta maklumat hotel ({{package.hotel_makkah}} & {{package.hotel_madinah}}).',
+        metadata: {
+          parent_uid: 'block-uid-101',
+          branch: 'next',
+        },
         media_bank_item_id: 101,
         media_missing: false,
         media_url:
           'https://images.unsplash.com/photo-1591604129939-f1efa4d9f7fa?auto=format&fit=crop&w=900&q=80',
-        media_filename: 'Brosur Umroh Reguler 2027',
+        media_filename: 'Risalah Umrah Biasa 2027',
         media_content_type: 'image/jpeg',
         media_preview_url: '',
         _destroy: false,
@@ -220,10 +318,13 @@ export const INITIAL_MOCK_SCRIPTS: AnswerScript[] = [
         _uid: 'block-uid-103',
         id: 103,
         block_type: 'text',
-        position: 2,
+        position: 3,
         content:
-          'Jika {{panggilan|lowercase}} berkenan, saya bisa bantu cek ketersediaan kamar sekamar berdua/bertiga/berempat. Mau berangkat berapa orang rencananya?',
-        metadata: {},
+          'Waalaikumsalam {{panggilan|titlecase}}, kami mempunyai beberapa pilihan pakej bermula dari Umrah Biasa 9 Hari hingga Umrah Ziarah Turki. Boleh kongsikan cadangan bulan berlepas supaya kami dapat berikan butiran harga yang paling sesuai?',
+        metadata: {
+          parent_uid: 'block-uid-100',
+          branch: 'false',
+        },
         media_bank_item_id: null,
         media_missing: false,
         media_url: '',
@@ -236,16 +337,16 @@ export const INITIAL_MOCK_SCRIPTS: AnswerScript[] = [
   },
   {
     id: 2,
-    label: 'Sapaan Pembuka Jamaah Baru',
+    label: 'Sapaan Pembuka Jemaah Baharu',
     category: 'greeting',
     answer_script_sub_category_id: 5,
     package_id: '',
     answer_script_folder_id: 1,
-    hints: ['assalamualaikum', 'halo', 'salam', 'info'],
+    hints: ['assalamualaikum', 'salam', 'hai', 'info'],
     trigger_instruction:
-      'Gunakan untuk menyapa calon jamaah yang baru pertama kali mengirim pesan salam atau sapaan umum.',
+      'Gunakan untuk menyapa bakal jemaah yang baru pertama kali menghantar mesej salam atau sapaan umum.',
     trigger_samples:
-      'Assalamualaikum\nHalo admin\nSelamat pagi kak',
+      'Assalamualaikum\nHai admin\nSelamat pagi',
     metadata: {},
     is_on: true,
     is_archived: false,
@@ -260,46 +361,11 @@ export const INITIAL_MOCK_SCRIPTS: AnswerScript[] = [
         block_type: 'text',
         position: 0,
         content:
-          'Waalaikumsalam warahmatullahi wabarakatuh {{panggilan|titlecase}}. Selamat datang di layanan informasi Umroh Rayhar. Ada yang bisa kami bantu hari ini?',
-        metadata: {},
-        media_bank_item_id: null,
-        media_missing: false,
-        media_url: '',
-        media_filename: '',
-        media_content_type: '',
-        media_preview_url: '',
-        _destroy: false,
-      },
-    ],
-  },
-  {
-    id: 3,
-    label: 'Handle Objection: Harga Terlalu Mahal',
-    category: 'objection',
-    answer_script_sub_category_id: 1,
-    package_id: 'pkg-umroh-reguler',
-    answer_script_folder_id: 1,
-    hints: ['mahal', 'diskon', 'promo', 'murah'],
-    trigger_instruction:
-      'Aktifkan jika calon jamaah merasa harga terlalu tinggi atau membandingkan dengan travel lain.',
-    trigger_samples:
-      'Kok mahal banget ya?\nBisa kurang lagi gak?\nTravel sebelah lebih murah kak',
-    metadata: {},
-    is_on: false,
-    is_archived: false,
-    delay_minutes: 2,
-    is_shared: false,
-    clone_count: 0,
-    updated_at: '2026-12-22T11:00:00+07:00',
-    blocks: [
-      {
-        _uid: 'block-uid-301',
-        id: 301,
-        block_type: 'text',
-        position: 0,
-        content:
-          'Betul {{panggilan|lowercase}}, kami paham sekali pertimbangannya. Harga *{{package.price}}* sudah all-in maskapai *{{package.airline}}* direct tanpa transit dan hotel dekat pelataran masjid ({{package.hotel_makkah}}).',
-        metadata: {},
+          'Waalaikumsalam warahmatullahi wabarakatuh {{panggilan|titlecase}}. Selamat datang ke khidmat maklumat Umrah Rayhar. Ada apa yang boleh kami bantu hari ini?',
+        metadata: {
+          parent_uid: 'trigger',
+          branch: 'next',
+        },
         media_bank_item_id: null,
         media_missing: false,
         media_url: '',

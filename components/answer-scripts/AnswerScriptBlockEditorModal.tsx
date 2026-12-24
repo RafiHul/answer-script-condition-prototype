@@ -163,12 +163,12 @@ export function AnswerScriptBlockEditorModal({
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <div className="flex-1">
               <p className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                Ubah ke tipe {pendingSwitchType === 'media' ? 'Media' : 'Text'}?
+                Tukar kepada jenis {pendingSwitchType === 'media' ? 'Media' : 'Text'}?
               </p>
               <p className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400">
                 {pendingSwitchType === 'media'
-                  ? 'Konten teks saat ini akan dikosongkan.'
-                  : 'Lampiran media saat ini akan dihapus.'}
+                  ? 'Kandungan teks semasa akan dikosongkan.'
+                  : 'Lampiran media semasa akan dipadam.'}
               </p>
               <div className="mt-2 flex gap-2">
                 <button
@@ -176,7 +176,7 @@ export function AnswerScriptBlockEditorModal({
                   onClick={confirmTypeSwitch}
                   className="rounded-md bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-rose-700"
                 >
-                  Ya, Ubah
+                  Ya, Tukar
                 </button>
                 <button
                   type="button"
@@ -196,7 +196,7 @@ export function AnswerScriptBlockEditorModal({
             <>
               <div className="grid gap-1.5">
                 <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Isi Pesan (mendukung template variable)
+                  Isi Mesej (menyokong template variable)
                 </label>
                 <textarea
                   rows={5}
@@ -204,7 +204,7 @@ export function AnswerScriptBlockEditorModal({
                   onChange={e =>
                     onUpdateBlock(block._uid, { content: e.target.value })
                   }
-                  placeholder="Tulis pesan balasan di sini... Gunakan {{panggilan}} atau {{package.name}}"
+                  placeholder="Tulis mesej balasan di sini... Gunakan {{panggilan}} atau {{package.name}}"
                   className="rounded-xl border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 />
               </div>
@@ -285,7 +285,7 @@ export function AnswerScriptBlockEditorModal({
               {block.content.trim() && (
                 <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/40">
                   <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                    Preview (dengan sample data):
+                    Pratonton (dengan data contoh):
                   </p>
                   <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-slate-800 dark:text-slate-200">
                     {previewText}
@@ -324,7 +324,7 @@ export function AnswerScriptBlockEditorModal({
                       onClick={() => onOpenMediaBank(block._uid)}
                       className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                     >
-                      Ganti dari Media Bank
+                      Tukar daripada Media Bank
                     </button>
                     <button
                       type="button"
@@ -338,7 +338,7 @@ export function AnswerScriptBlockEditorModal({
                       }
                       className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-100 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-400"
                     >
-                      Hapus Media
+                      Padam Media
                     </button>
                   </div>
                 </div>
@@ -350,17 +350,17 @@ export function AnswerScriptBlockEditorModal({
                 >
                   <ImageIcon className="h-8 w-8 text-blue-500" />
                   <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
-                    Pilih Media dari Media Bank
+                    Pilih Media daripada Media Bank
                   </p>
                   <p className="text-[11px] text-slate-500">
-                    Mendukung gambar brosur, foto hotel, atau dokumen PDF
+                    Menyokong gambar risalah, foto hotel, atau dokumen PDF
                   </p>
                 </button>
               )}
 
               <div className="grid gap-1.5">
                 <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Caption Media (opsional)
+                  Kapsyen Media (pilihan)
                 </label>
                 <textarea
                   rows={3}
@@ -368,7 +368,7 @@ export function AnswerScriptBlockEditorModal({
                   onChange={e =>
                     onUpdateBlock(block._uid, { content: e.target.value })
                   }
-                  placeholder="Tulis caption untuk media ini..."
+                  placeholder="Tulis kapsyen untuk media ini..."
                   className="rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 />
               </div>
@@ -387,7 +387,7 @@ export function AnswerScriptBlockEditorModal({
             className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 dark:border-rose-900/50 dark:bg-slate-900 dark:text-rose-400"
           >
             <Trash2 className="h-3.5 w-3.5" />
-            Hapus Block
+            Padam Blok
           </button>
 
           <button

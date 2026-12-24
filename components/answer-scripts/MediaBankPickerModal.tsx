@@ -33,7 +33,7 @@ export function MediaBankPickerModal({
               Media Bank (Mock)
             </h3>
             <p className="text-[11px] text-slate-500">
-              Pilih aset media untuk dilampirkan ke block
+              Pilih aset media untuk dilampirkan pada blok
             </p>
           </div>
           <button

@@ -78,7 +78,7 @@ export function AnswerScriptTriggerModal({
                 Trigger & AI Matching Settings
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Atur identitas script, delay awal, serta instruksi & sample untuk AI semantic matching.
+                Tetapkan identiti skrip, tempoh tangguh awal, serta arahan & contoh untuk AI semantic matching.
               </p>
             </div>
           </div>
@@ -98,13 +98,13 @@ export function AnswerScriptTriggerModal({
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Label Script *
+                  Label Skrip *
                 </label>
                 <input
                   type="text"
                   value={draft.label}
                   onChange={e => onUpdateDraft({ label: e.target.value })}
-                  placeholder="Contoh: Info Harga Paket Umroh"
+                  placeholder="Contoh: Maklumat Harga Pakej Umrah"
                   className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                 />
               </div>
@@ -156,14 +156,14 @@ export function AnswerScriptTriggerModal({
 
               <div className="grid gap-1.5">
                 <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Paket Terkait
+                  Pakej Berkaitan
                 </label>
                 <select
                   value={draft.package_id}
                   onChange={e => onUpdateDraft({ package_id: e.target.value })}
                   className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                 >
-                  <option value="">Global (Semua Paket)</option>
+                  <option value="">Global (Semua Pakej)</option>
                   {packages.map(pkg => (
                     <option key={pkg.id} value={pkg.id}>
                       {pkg.label}
@@ -174,7 +174,7 @@ export function AnswerScriptTriggerModal({
 
               <div className="grid gap-1.5">
                 <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Delay Awal (menit)
+                  Tempoh Tangguh Awal (minit)
                 </label>
                 <input
                   type="number"
@@ -198,13 +198,13 @@ export function AnswerScriptTriggerModal({
                 AI Semantic Matching
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Field di bawah digabungkan menjadi embedding vector untuk mencocokkan pesan masuk.
+                Medan di bawah digabungkan menjadi embedding vector untuk memadankan mesej masuk.
               </p>
             </div>
 
             <div className="grid gap-1.5">
               <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                Hints / Kata Kunci (pisahkan dengan koma)
+                Kata Kunci / Hints (asingkan dengan koma)
               </label>
               <input
                 type="text"
@@ -225,7 +225,7 @@ export function AnswerScriptTriggerModal({
                 onChange={e =>
                   onUpdateDraft({ trigger_instruction: e.target.value })
                 }
-                placeholder="Jelaskan kapan AI harus memilih script ini..."
+                placeholder="Jelaskan bila AI perlu memilih skrip ini..."
                 className="rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               />
             </div>
@@ -233,7 +233,7 @@ export function AnswerScriptTriggerModal({
             <div className="grid gap-1.5">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Trigger Samples (1 contoh per baris)
+                  Trigger Samples (1 contoh setiap baris)
                 </label>
                 <button
                   type="button"
@@ -241,14 +241,14 @@ export function AnswerScriptTriggerModal({
                   className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                 >
                   <FileText className="h-3 w-3" />
-                  {showTemplates ? 'Tutup Template Library' : 'Pilih dari Template Library'}
+                  {showTemplates ? 'Tutup Template Library' : 'Pilih daripada Template Library'}
                 </button>
               </div>
 
               {showTemplates && (
                 <div className="grid gap-2 rounded-xl border border-blue-500/20 bg-blue-50/50 p-3 dark:bg-blue-950/20">
                   <p className="text-[11px] font-semibold text-blue-700 dark:text-blue-300">
-                    Klik template untuk menambahkan contoh pertanyaan:
+                    Klik templat untuk menambah contoh soalan:
                   </p>
                   <div className="grid gap-2 sm:grid-cols-3">
                     {templates.map(tpl => (
@@ -274,7 +274,7 @@ export function AnswerScriptTriggerModal({
                 rows={4}
                 value={draft.trigger_samples}
                 onChange={e => onUpdateDraft({ trigger_samples: e.target.value })}
-                placeholder={'Berapa harga paketnya?\nDP berapa kak?'}
+                placeholder={'Berapa harga pakejnya?\nDeposit berapa ya?'}
                 className="rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               />
             </div>

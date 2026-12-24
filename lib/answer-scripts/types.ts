@@ -1,6 +1,42 @@
 export type AnswerScriptCategory = 'faq' | 'greeting' | 'objection';
 
-export type AnswerScriptBlockType = 'text' | 'media';
+export type AnswerScriptBlockType = 'text' | 'media' | 'condition';
+
+export type ConditionLogicOperator = 'AND' | 'OR';
+
+export type ConditionRuleOperator =
+  | 'equals'
+  | 'not_equals'
+  | 'contains'
+  | 'not_contains'
+  | 'is_empty'
+  | 'is_not_empty'
+  | 'gt'
+  | 'gte'
+  | 'lt'
+  | 'lte';
+
+export interface ConditionRule {
+  id: string;
+  field: string;
+  operator: ConditionRuleOperator;
+  value: string;
+}
+
+export interface ConditionConfig {
+  label?: string;
+  logic: ConditionLogicOperator;
+  rules: ConditionRule[];
+}
+
+export type BlockBranchType = 'next' | 'true' | 'false';
+
+export interface AnswerScriptBlockMetadata {
+  parent_uid?: string | null;
+  branch?: BlockBranchType | null;
+  condition?: ConditionConfig;
+  [key: string]: unknown;
+}
 
 export interface AnswerScriptSubCategory {
   id: number;
@@ -22,7 +58,7 @@ export interface AnswerScriptBlock {
   block_type: AnswerScriptBlockType;
   position: number;
   content: string;
-  metadata: Record<string, unknown>;
+  metadata: AnswerScriptBlockMetadata;
   media_bank_item_id: number | null;
   media_missing: boolean;
   media_url: string;
@@ -57,6 +93,14 @@ export interface PackageVariableDefinition {
   label: string;
   group: 'contact' | 'package' | 'date';
   sample: string;
+}
+
+export interface ConditionFieldOption {
+  key: string;
+  label: string;
+  group: 'contact' | 'package' | 'date' | 'message';
+  valueType: 'string' | 'number';
+  placeholder?: string;
 }
 
 export interface MediaBankItem {

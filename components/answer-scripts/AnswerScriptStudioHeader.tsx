@@ -4,6 +4,7 @@ import React from 'react';
 import {
   ArrowLeft,
   Clock,
+  FlaskConical,
   Globe,
   Save,
   Share2,
@@ -16,9 +17,11 @@ interface AnswerScriptStudioHeaderProps {
   subCategories: AnswerScriptSubCategory[];
   hasUnsavedChanges: boolean;
   isSaving?: boolean;
+  showSimulator?: boolean;
   onChangeLabel: (label: string) => void;
   onToggleIsOn: (isOn: boolean) => void;
   onOpenSettings: () => void;
+  onToggleSimulator: () => void;
   onToggleShare: () => void;
   onSave: () => void;
   onBackToList: () => void;
@@ -35,9 +38,11 @@ export function AnswerScriptStudioHeader({
   subCategories,
   hasUnsavedChanges,
   isSaving = false,
+  showSimulator = false,
   onChangeLabel,
   onToggleIsOn,
   onOpenSettings,
+  onToggleSimulator,
   onToggleShare,
   onSave,
   onBackToList,
@@ -53,7 +58,7 @@ export function AnswerScriptStudioHeader({
         <button
           type="button"
           onClick={onBackToList}
-          title="Kembali ke daftar script"
+          title="Kembali ke senarai skrip"
           className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
         >
           <ArrowLeft className="h-4 w-4" />
@@ -137,6 +142,19 @@ export function AnswerScriptStudioHeader({
 
         <button
           type="button"
+          onClick={onToggleSimulator}
+          className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors ${
+            showSimulator
+              ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+          }`}
+        >
+          <FlaskConical className="h-3.5 w-3.5" />
+          Test Flow
+        </button>
+
+        <button
+          type="button"
           onClick={onOpenSettings}
           className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
         >
@@ -175,7 +193,7 @@ export function AnswerScriptStudioHeader({
           className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:opacity-60"
         >
           <Save className="h-3.5 w-3.5" />
-          {isSaving ? 'Menyimpan...' : draft.id ? 'Update Script' : 'Simpan Script'}
+          {isSaving ? 'Menyimpan...' : draft.id ? 'Kemas Kini Skrip' : 'Simpan Skrip'}
         </button>
       </div>
     </header>
